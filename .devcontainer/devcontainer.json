@@ -1,0 +1,27 @@
+{
+  "name": "Development Environment",
+  "dockerComposeFile": "../docker-compose.yml",
+  "service": "dev",
+  "workspaceFolder": "/workspace",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "18"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.go",
+        "vue.volar",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-vscode.vscode-typescript-next",
+        "hollowtree.vue-snippets",
+        "sdras.vue-vscode-snippets"
+      ]
+    }
+  },
+  "forwardPorts": [3000, 8080, 3306],
+  "remoteUser": "vscode",
+  "postCreateCommand": "npm install -g @vue/cli typescript vite"
+}
