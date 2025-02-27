@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: .devcontainer/Dockerfile
     volumes:
-      - ..:/workspace:cached
+      - ${PWD}:/workspace:cached
       - go-cache:/go
     command: sleep infinity
     environment:
