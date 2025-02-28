@@ -10,22 +10,10 @@ services:
       - go-cache:/go
     command: sleep infinity
     environment:
-      - MYSQL_HOST=db
-      - MYSQL_USER=root
-      - MYSQL_PASSWORD=123456a?
-      - MYSQL_DATABASE=devdb
-    depends_on:
-      - db
+      - MYSQL_HOST=${DB_HOST}
+      - MYSQL_USER=${DB_USER}
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+      - MYSQL_DATABASE=${DB_NAME}
 
-  db:
-    image: mariadb:10.6
-    restart: unless-stopped
-    volumes:
-      - ./data/mysql:/var/lib/mysql
-    environment:
-      - MYSQL_ROOT_PASSWORD=123456a?
-      - MYSQL_DATABASE=devdb
-
-# 可以删除 volumes 配置中的 mariadb-data
 volumes:
   go-cache:
