@@ -17,7 +17,8 @@
         "esbenp.prettier-vscode",
         "ms-vscode.vscode-typescript-next",
         "hollowtree.vue-snippets",
-        "sdras.vue-vscode-snippets"
+        "sdras.vue-vscode-snippets",
+        "GitHub.copilot"
       ]
     }
   },
