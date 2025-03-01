@@ -1,6 +1,6 @@
 {
   "name": "Development Environment",
-  "dockerComposeFile": "../docker-compose.yml",
+  "dockerComposeFile": "./docker-compose.yml",
   "service": "dev",
   "workspaceFolder": "/workspace",
   "features": {

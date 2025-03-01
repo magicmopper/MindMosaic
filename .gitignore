@@ -13,3 +13,7 @@ vendor/
 # 环境文件
 .env
 .env.local
+
+# 暂不提交
+.github
+manifests/
