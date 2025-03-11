@@ -17,6 +17,8 @@ spec:
         app: mindmosaic
         component: backend
     spec:
+      imagePullSecrets:
+        - name: ghcr-secret
       containers:
       - name: backend
         image: ghcr.io/magicmopper/mindmosaic/backend:latest
