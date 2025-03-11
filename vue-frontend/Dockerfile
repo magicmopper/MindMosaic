@@ -21,6 +21,9 @@ COPY src/main.js src/
 # Create a simple .env file with API URL
 RUN echo 'VUE_APP_API_BASE_URL=/api' > .env
 
+# Install axios dependency required by our App.vue
+RUN npm install --save axios
+
 # Build the app
 RUN npm run build
 
