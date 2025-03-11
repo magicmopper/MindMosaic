@@ -1,31 +1,34 @@
-# Build stage
-FROM node:18-alpine AS build
+# Build stage - using a specific Vue CLI version known to work
+FROM node:16-alpine AS build
 
 WORKDIR /app
 
-# Copy package.json and package-lock.json (if available)
-COPY package*.json ./
+# Install Vue CLI globally first
+RUN npm install -g @vue/cli@5.0.8
 
-# Install dependencies with verbose output
-RUN npm install
+# Create a new Vue project directly (non-interactive)
+RUN vue create -n -d frontend
 
-# Install Vue CLI globally to ensure build commands work
-RUN npm install -g @vue/cli
+# Move to the project directory
+WORKDIR /app/frontend
 
-# Copy project files
-COPY . .
+# Copy our App.vue over the default one
+COPY src/App.vue src/
 
-# Show directory contents for debugging
-RUN ls -la
+# Copy our main.js over the default one
+COPY src/main.js src/
 
-# Build the app with detailed error output
-RUN npm run build --verbose
+# Create a simple .env file with API URL
+RUN echo 'VUE_APP_API_BASE_URL=/api' > .env
+
+# Build the app
+RUN npm run build
 
 # Production stage
 FROM nginx:stable-alpine
 
 # Copy built assets from the build stage
-COPY --from=build /app/dist /usr/share/nginx/html
+COPY --from=build /app/frontend/dist /usr/share/nginx/html
 
 # Copy custom nginx config if needed
 # COPY nginx.conf /etc/nginx/conf.d/default.conf
