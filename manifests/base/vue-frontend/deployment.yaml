@@ -19,18 +19,11 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: mindmosaic-frontend
+          image: ghcr.io/magicmopper/mindmosaic/frontend:latest
           imagePullPolicy: Always
           ports:
           - containerPort: 80
             name: http
-          resources:
-            requests:
-              cpu: "50m"
-              memory: "64Mi"
-            limits:
-              cpu: "100m"
-              memory: "128Mi"
           env:
           - name: API_BASE_URL
             valueFrom:
