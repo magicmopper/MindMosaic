@@ -9,4 +9,4 @@ resources:
 images:
 - name: ghcr.io/magicmopper/mindmosaic/frontend
   newName: ghcr.io/magicmopper/mindmosaic/frontend
-  newTag: cebbfd4282935bc80afd3eb10a0c141fcbf8fc2e
+  newTag: 2386fffe7be3bdd5b06bedd88307235f43565778
