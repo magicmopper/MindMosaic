@@ -6,14 +6,20 @@ WORKDIR /app
 # Copy package.json and package-lock.json (if available)
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci || npm install
+# Install dependencies with verbose output
+RUN npm install
+
+# Install Vue CLI globally to ensure build commands work
+RUN npm install -g @vue/cli
 
 # Copy project files
 COPY . .
 
-# Build the app
-RUN npm run build
+# Show directory contents for debugging
+RUN ls -la
+
+# Build the app with detailed error output
+RUN npm run build --verbose
 
 # Production stage
 FROM nginx:stable-alpine
