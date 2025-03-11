@@ -6,6 +6,6 @@ resources:
   - service.yaml
 
 images:
-  - name: ghcr.io/yourusername/mindmosaic/backend
-    newName: ghcr.io/yourusername/mindmosaic/backend
+  - name: ghcr.io/magicmopper/mindmosaic/backend
+    newName: ghcr.io/magicmopper/mindmosaic/backend
     newTag: latest

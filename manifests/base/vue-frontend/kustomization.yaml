@@ -7,6 +7,6 @@ resources:
   - configmap.yaml
 
 images:
-  - name: mindmosaic-frontend
-    newName: mindmosaic-frontend
+  - name: ghcr.io/magicmopper/mindmosaic/frontend
+    newName: ghcr.io/magicmopper/mindmosaic/frontend
     newTag: latest

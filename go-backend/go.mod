@@ -1,3 +1,3 @@
-module github.com/yourusername/mindmosaic
+module github.com/magicmopper/mindmosaic
 
 go 1.21
