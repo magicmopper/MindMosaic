@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mindmosaic-frontend
+  labels:
+    app: mindmosaic
+    component: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mindmosaic
+      component: frontend
+  template:
+    metadata:
+      labels:
+        app: mindmosaic
+        component: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: mindmosaic-frontend
+          imagePullPolicy: Always
+          ports:
+          - containerPort: 80
+            name: http
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
+          env:
+          - name: API_BASE_URL
+            valueFrom:
+              configMapKeyRef:
+                name: frontend-config
+                key: api_base_url
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3

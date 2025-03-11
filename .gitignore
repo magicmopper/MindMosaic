@@ -15,5 +15,5 @@ vendor/
 .env.local
 
 # 暂不提交
-.github
-manifests/
+# .github
+# manifests/

@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../../base/go-backend
+
+images:
+  - name: mindmosaic-backend
+    newName: ghcr.io/${REPO}/mindmosaic-backend
+    newTag: ${GITHUB_SHA}
+
+patches:
+  - path: deployment-patch.yaml    # 处理资源配置和副本数
+  - patch: |-                      # 添加生产环境特定的配置
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: ENV
+          value: production
+      - op: add
+        path: /spec/template/metadata/annotations
+        value:
+          prometheus.io/scrape: "true"
+          prometheus.io/port: "8080"
+    target:
+      kind: Deployment
+      name: mindmosaic-backend
