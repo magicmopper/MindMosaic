@@ -6,7 +6,7 @@ on:
     paths:
       - 'go-backend/**'
       - 'vue-frontend/**'
-      - '.github/workflows/ci-cd-pipeline.yml'
+      - '.github/workflows/ci-pipeline.yml'
   workflow_dispatch:
 
 jobs:
