@@ -61,7 +61,6 @@ func GetConfig() (*Config, error) {
 func (c *Config) GetDSN() string {
 	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true",
 		c.DBUser, c.DBPassword, c.DBHost, c.DBPort, c.DBName)
-	// 日志记录改为在调用处记录，避免在日志未初始化时调用
 	return dsn
 }
 

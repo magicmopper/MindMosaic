@@ -16,7 +16,7 @@ type Comment struct {
 	CreatedAt  time.Time `json:"created_at" gorm:"not null;index"`
 
 	// 关联
-	Article Article `json:"article,omitempty" gorm:"foreignKey:ArticleID"`
+	Article Article 	`json:"article" gorm:"foreignKey:ArticleID"`
 }
 
 // TableName 指定表名
