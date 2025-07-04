@@ -5,7 +5,6 @@ import (
 	"os"
 
 	"github.com/joho/godotenv"
-	"github.com/magicmopper/mindmosaic/pkg/logger"
 )
 
 type Config struct {
@@ -33,7 +32,8 @@ func GetConfig() (*Config, error) {
 
 	err := godotenv.Load()
 	if err != nil {
-		logger.Warn("No .env file found, using default values or environment variables")
+		// 避免使用logger，因为此时logger可能还未初始化
+		fmt.Println("No .env file found, using default values or environment variables")
 	}
 
 	cfg := &Config{
@@ -59,10 +59,10 @@ func GetConfig() (*Config, error) {
 
 // GetDSN builds and returns the database connection string
 func (c *Config) GetDSN() string {
-	logger.Infof("dsn: %v", fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true",
-		c.DBUser, c.DBPassword, c.DBHost, c.DBPort, c.DBName))
-	return fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true",
+	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true",
 		c.DBUser, c.DBPassword, c.DBHost, c.DBPort, c.DBName)
+	// 日志记录改为在调用处记录，避免在日志未初始化时调用
+	return dsn
 }
 
 func getEnv(key string, fallback ...string) string {
