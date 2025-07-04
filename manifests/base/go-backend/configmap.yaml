@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mindmosaic-config
+  labels:
+    app: mindmosaic
+    component: backend
+data:
+  SEARCH_ENABLED: "true"
+  SEARCH_INDEX: "blog_articles"
+  LOG_LEVEL: "info"
+  LOG_FILE: ""
+  LOG_DEVELOPMENT: "true" 

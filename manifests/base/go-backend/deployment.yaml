@@ -24,6 +24,77 @@ spec:
         image: ghcr.io/magicmopper/mindmosaic/backend:latest
         ports:
         - containerPort: 8080
+        env:
+        # 数据库配置
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: mindmosaic-secrets
+              key: DB_USER
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mindmosaic-secrets
+              key: DB_PASSWORD
+        - name: DB_PORT
+          valueFrom:
+            secretKeyRef:
+              name: mindmosaic-secrets
+              key: DB_PORT
+        - name: DB_HOST
+          valueFrom:
+            secretKeyRef:
+              name: mindmosaic-secrets
+              key: DB_HOST
+        - name: DB_NAME
+          valueFrom:
+            secretKeyRef:
+              name: mindmosaic-secrets
+              key: DB_NAME
+        
+        # Meilisearch配置
+        - name: SEARCH_ENABLED
+          valueFrom:
+            configMapKeyRef:
+              name: mindmosaic-config
+              key: SEARCH_ENABLED
+        - name: SEARCH_HOST
+          valueFrom:
+            secretKeyRef:
+              name: mindmosaic-secrets
+              key: SEARCH_HOST
+        - name: SEARCH_PORT
+          valueFrom:
+            secretKeyRef:
+              name: mindmosaic-secrets
+              key: SEARCH_PORT
+        - name: SEARCH_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mindmosaic-secrets
+              key: SEARCH_API_KEY
+        - name: SEARCH_INDEX
+          valueFrom:
+            configMapKeyRef:
+              name: mindmosaic-config
+              key: SEARCH_INDEX
+        
+        # 日志配置
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: mindmosaic-config
+              key: LOG_LEVEL
+        - name: LOG_FILE
+          valueFrom:
+            configMapKeyRef:
+              name: mindmosaic-config
+              key: LOG_FILE
+        - name: LOG_DEVELOPMENT
+          valueFrom:
+            configMapKeyRef:
+              name: mindmosaic-config
+              key: LOG_DEVELOPMENT
         livenessProbe:
           httpGet:
             path: /health
