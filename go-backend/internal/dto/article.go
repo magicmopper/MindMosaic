@@ -1,16 +1,20 @@
 package dto
 
-import "time"
+import (
+	"time"
+
+	"github.com/magicmopper/mindmosaic/internal/enum"
+)
 
 // ArticleInput 表示创建或更新文章的输入数据
 type ArticleInput struct {
-	Title         string   `json:"title" binding:"required,min=2,max=200" example:"文章标题"`
-	Content       string   `json:"content" binding:"required,min=10" example:"# Markdown 格式的文章内容"`
-	Summary       string   `json:"summary" binding:"max=500" example:"文章摘要"`
-	CoverImageURL string   `json:"cover_image_url" binding:"omitempty,url,max=255" example:"https://example.com/images/cover.jpg"`
-	IsPublished   bool     `json:"is_published" example:"true"`
-	CategoryIDs   []string `json:"category_ids" binding:"omitempty,dive,uuid4" example:"[\"550e8400-e29b-41d4-a716-446655440000\"]"`
-	TagNames      []string `json:"tag_names" binding:"omitempty,dive,min=1,max=50" example:"[\"标签1\", \"标签2\"]"`
+	Title         string             `json:"title" binding:"required,min=2,max=200" example:"文章标题"`
+	Content       string             `json:"content" binding:"required,min=10" example:"# Markdown 格式的文章内容"`
+	Summary       string             `json:"summary" binding:"max=500" example:"文章摘要"`
+	CoverImageURL string             `json:"cover_image_url" binding:"omitempty,url,max=255" example:"https://example.com/images/cover.jpg"`
+	Status        enum.ArticleStatus `json:"status" example:"true"`
+	CategoryIDs   []string           `json:"category_ids" binding:"omitempty,dive,uuid4" example:"[\"550e8400-e29b-41d4-a716-446655440000\"]"`
+	TagNames      []string           `json:"tag_names" binding:"omitempty,dive,min=1,max=50" example:"[\"标签1\", \"标签2\"]"`
 }
 
 // ArticleResponse 表示文章的基础 API 响应数据（适用于所有用户）
@@ -32,8 +36,8 @@ type ArticleResponse struct {
 
 // AdminArticleResponse 表示管理员可见的文章 API 响应数据
 type AdminArticleResponse struct {
-	ArticleResponse      // 嵌入基础响应
-	IsPublished     bool `json:"is_published"` // 管理员可见字段
+	ArticleResponse                    // 嵌入基础响应
+	Status          enum.ArticleStatus `json:"status"` // 管理员可见字段
 }
 
 // ArticleBrief 表示文章的简要信息，用于列表展示（适用于所有用户）
@@ -52,8 +56,8 @@ type ArticleBrief struct {
 
 // AdminArticleBrief 表示管理员可见的文章简要信息
 type AdminArticleBrief struct {
-	ArticleBrief      // 嵌入基础简要信息
-	IsPublished  bool `json:"is_published"` // 管理员可见字段
+	ArticleBrief                    // 嵌入基础简要信息
+	Status       enum.ArticleStatus `json:"status"` // 管理员可见字段
 }
 
 // CategoryBrief 表示分类的简要信息

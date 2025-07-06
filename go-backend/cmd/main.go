@@ -3,9 +3,11 @@ package main
 import (
 	// "github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin"
+	"github.com/magicmopper/mindmosaic/internal/api"
 	"github.com/magicmopper/mindmosaic/internal/config"
 	"github.com/magicmopper/mindmosaic/internal/db"
 	"github.com/magicmopper/mindmosaic/internal/search"
+	"github.com/magicmopper/mindmosaic/internal/service"
 	"github.com/magicmopper/mindmosaic/pkg/logger"
 	"go.uber.org/zap"
 )
@@ -56,6 +58,15 @@ func main() {
 			"version": "1.0.0",
 		})
 	})
+
+	articleService := &service.ArticleService{}
+	articleController := api.NewArticleController(articleService)
+	authService := &service.AuthService{}
+	authController := api.NewAuthController(authService)
+	
+	articleController.RegisterRouters(r)
+	authController.RegisterRoutes(r)
+
 
 	if err := r.Run(":8080"); err != nil {
 		logger.Fatal("start MindMosaic failed", zap.Error(err))

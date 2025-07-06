@@ -33,7 +33,7 @@ func InitDB() error {
 			Logger: logger.Default.LogMode(logger.Info),
 		}
 
-		DB, err := gorm.Open(mysql.Open(dsn), gormConfig)
+		DB, err = gorm.Open(mysql.Open(dsn), gormConfig)
 		if err != nil {
 			initError = err
 			return
@@ -59,5 +59,3 @@ func CloseDB() error {
 	}
 	return nil
 }
-
-

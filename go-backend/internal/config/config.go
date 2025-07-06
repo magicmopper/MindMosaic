@@ -26,6 +26,10 @@ type Config struct {
 	LogLevel       string
 	LogFile        string
 	LogDevelopment string
+
+	AdminUserName string
+	AdminPassword string
+	JWTSecret     string
 }
 
 func GetConfig() (*Config, error) {
@@ -52,6 +56,10 @@ func GetConfig() (*Config, error) {
 		LogLevel:       getEnv("LOG_LEVEL", "info"),
 		LogFile:        getEnv("LOG_FILE", ""), // 默认输出到控制台
 		LogDevelopment: getEnv("LOG_DEVELOPMENT", "true"),
+
+		AdminUserName: getEnv("ADMIN_USER_NAME"),
+		AdminPassword: getEnv("ADMIN_PASSWORD"),
+		JWTSecret:     getEnv("JWT_SECRET"),
 	}
 	return cfg, nil
 
