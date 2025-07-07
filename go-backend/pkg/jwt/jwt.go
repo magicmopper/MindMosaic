@@ -28,6 +28,11 @@ func GenerateToken(username, jwtSecret string) (string, error) {
 }
 
 func ValidateToken(tokenString, jwtSecret string) (*Claims, error) {
+	// 首先检查令牌是否在黑名单中
+	if GetBlacklist().IsBlacklisted(tokenString) {
+		return nil, errors.New("token has been revoked")
+	}
+
 	token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(t *jwt.Token) (interface{}, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("unexpected signing method")
@@ -39,6 +44,20 @@ func ValidateToken(tokenString, jwtSecret string) (*Claims, error) {
 	}
 
 	if claims, ok := token.Claims.(*Claims); ok && token.Valid {
+		return claims, nil
+	}
+
+	return nil, errors.New("invalid token")
+}
+
+// ParseTokenWithoutValidation 解析令牌但不验证签名，用于获取令牌的过期时间
+func ParseTokenWithoutValidation(tokenString string) (*Claims, error) {
+	token, _, err := new(jwt.Parser).ParseUnverified(tokenString, &Claims{})
+	if err != nil {
+		return nil, err
+	}
+
+	if claims, ok := token.Claims.(*Claims); ok {
 		return claims, nil
 	}
 
