@@ -1,6 +1,8 @@
 package api
 
 import (
+	"strconv"
+
 	"github.com/gin-gonic/gin"
 	"github.com/magicmopper/mindmosaic/internal/dto"
 	"github.com/magicmopper/mindmosaic/internal/middleware"
@@ -23,7 +25,7 @@ func NewArticleController(articleService service.ArticleServiceInterface) *Artic
 func (c *ArticleController) RegisterRouters(router *gin.Engine) {
 	public := router.Group("/api/articles")
 	{
-		// public.GET("", c.ListArticles)
+		public.GET("", c.ListArticles)
 		public.GET("/:id", c.GetArticle)
 	}
 
@@ -31,7 +33,7 @@ func (c *ArticleController) RegisterRouters(router *gin.Engine) {
 	admin.Use(middleware.AdminAuthRequired())
 	{
 		admin.POST("", c.CreateArticle)
-		// admin.GET("", c.ListArticles)
+		admin.GET("", c.ListArticles)
 	}
 }
 
@@ -71,4 +73,56 @@ func (c *ArticleController) GetArticle(ctx *gin.Context) {
 		response.NotFound(ctx, "article not found")
 	}
 	response.Success(ctx, article)
+}
+
+// ListArticles 获取文章列表
+func (c *ArticleController) ListArticles(ctx *gin.Context) {
+	// 解析查询参数
+	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("page_size", "10"))
+	categoryID := ctx.Query("category_id")
+	tagID := ctx.Query("tag_id")
+
+	// 默认只返回已发布的文章
+	onlyPublished := true
+
+	// 如果是管理员，可以选择查看所有文章
+	adminID := ctx.GetString("AdminID")
+	if adminID != "" && ctx.Query("all") == "true" {
+		onlyPublished = false
+	}
+
+	// 限制分页参数范围
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 || pageSize > 100 {
+		pageSize = 10
+	}
+
+	// 获取文章列表
+	articles, total, err := c.articleService.ListArticles(
+		ctx.Request.Context(),
+		page,
+		pageSize,
+		onlyPublished,
+		categoryID,
+		tagID,
+	)
+	if err != nil {
+		logger.Error("获取文章列表失败", zap.Error(err))
+		response.InternalError(ctx, "获取文章列表失败")
+		return
+	}
+
+	// 根据用户角色返回不同的响应
+	if adminID != "" {
+		// 管理员用户可以看到发布状态等敏感信息
+		result := dto.ToAdminArticleListResponse(articles, total, page, pageSize)
+		response.Success(ctx, result)
+	} else {
+		// 普通用户看不到敏感信息
+		result := dto.ToArticleListResponse(articles, total, page, pageSize)
+		response.Success(ctx, result)
+	}
 }

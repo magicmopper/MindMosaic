@@ -21,6 +21,6 @@ type ArticleServiceInterface interface {
 	// DeleteArticle 删除文章
 	// DeleteArticle(ctx context.Context, id string, adminID string) error
 
-	// // ListArticles 获取文章列表（支持分页和筛选）
-	// ListArticles(ctx context.Context, page, pageSize int, onlyPublished bool, categoryID, tagID string) ([]model.Article, int64, error)
+	// ListArticles 获取文章列表（支持分页和筛选）
+	ListArticles(ctx context.Context, page, pageSize int, onlyPublished bool, categoryID, tagID string) ([]model.Article, int64, error)
 }

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -9,7 +10,10 @@ import (
 	"github.com/magicmopper/mindmosaic/internal/dto"
 	"github.com/magicmopper/mindmosaic/internal/enum"
 	"github.com/magicmopper/mindmosaic/internal/model"
+	"github.com/magicmopper/mindmosaic/pkg/logger"
 	"github.com/magicmopper/mindmosaic/pkg/structutil"
+	"go.uber.org/zap"
+	"gorm.io/gorm"
 )
 
 type ArticleService struct {
@@ -44,15 +48,120 @@ func (s *ArticleService) CreateArticle(ctx context.Context, input dto.ArticleInp
 		return nil, err
 	}
 
+	err = db.DB.Transaction(func(tx *gorm.DB) error {
+
+		err := tx.Create(article).Error
+		if err != nil {
+			logger.Error("创建文章失败", zap.Error(err))
+			return err
+		}
+
+		if len(input.CategoryIDs) > 0 {
+			var categories []model.Category
+			if err := tx.Where("id IN ?", input.CategoryIDs).Find(&categories).Error; err != nil {
+				logger.Error("查询分类失败", zap.Error(err))
+				return err
+			}
+
+			if len(categories) != len(input.CategoryIDs) {
+				return errors.New("some category not exists")
+			}
+
+			if err := tx.Model(article).Association("Categries").Replace(categories); err != nil {
+				logger.Error("关联文章分类失败", zap.Error(err))
+				return err
+			}
+
+		}
+
+		// 处理标签关联
+		if len(input.TagNames) > 0 {
+			var tags []model.Tag
+			for _, name := range input.TagNames {
+				var tag model.Tag
+				// 查找标签，如果不存在则创建
+				result := tx.Where("name = ?", name).First(&tag)
+				if result.Error != nil {
+					if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+						// 创建新标签
+						tag = model.Tag{
+							Name:      name,
+							CreatedAt: now,
+						}
+						if err := tx.Create(&tag).Error; err != nil {
+							logger.Error("创建标签失败", zap.String("标签", name), zap.Error(err))
+							return err
+						}
+					} else {
+						logger.Error("查询标签失败", zap.String("标签", name), zap.Error(result.Error))
+						return result.Error
+					}
+				}
+				tags = append(tags, tag)
+			}
+
+			if err := tx.Model(article).Association("Tags").Replace(tags); err != nil {
+				logger.Error("关联文章标签失败", zap.Error(err))
+				return err
+			}
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	db.DB.Preload("Categories").Preload("Tags").First(article, article.ID)
+
 	return article, nil
 }
 
 func (s *ArticleService) GetArticleByID(ctx context.Context, id string) (*model.Article, error) {
 	var article model.Article
-	if err := db.DB.First(&article, "id = ?", id).Error; err != nil {
-		return nil, err
+	result := db.DB.Preload("Categories").Preload("Tags").First(&article, "id = ?", id)
+	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			return nil, errors.New("文章不存在")
+		}
+		logger.Error("获取文章失败", zap.String("文章ID", id), zap.Error(result.Error))
+		return nil, result.Error
 	}
 	return &article, nil
+}
+
+func (s *ArticleService) ListArticles(ctx context.Context, page, pageSize int, onlyPublished bool, categoryID, tagID string) ([]model.Article, int64, error) {
+	var articles []model.Article
+	var total int64
+
+	query := db.DB.Model(&model.Article{}).Preload("Categories").Preload("Tags")
+
+	if onlyPublished {
+		query.Where("status = ?", enum.Published)
+	}
+
+	if categoryID != "" {
+		query = query.Joins("JOIN article_category ON article_category.article_id = article.id").Where("article_category.catetory_id = ?", categoryID)
+	}
+
+	if tagID != "" {
+		query = query.Joins("JOIN article_tag ON article_tag.article_id = article.id").Where("article_tags.tag_id = ?", tagID)
+	}
+
+	if err := query.Count(&total).Error; err != nil {
+		logger.Error("获取文章总数失败", zap.Error(err))
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&articles).Error; err != nil {
+		logger.Error("获取文章列表失败", zap.Error(err))
+		return nil, 0, err
+	}
+
+	return articles, total, nil
+
 }
 
 func (s *ArticleService) DeleteArticle(ctx context.Context, id string, adminID string) error {
