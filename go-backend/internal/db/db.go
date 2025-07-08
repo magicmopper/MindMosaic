@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/magicmopper/mindmosaic/internal/config"
-	"github.com/magicmopper/mindmosaic/internal/model"
 	log "github.com/magicmopper/mindmosaic/pkg/logger"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -36,12 +35,6 @@ func InitDB() error {
 
 		DB, err = gorm.Open(mysql.Open(dsn), gormConfig)
 		if err != nil {
-			initError = err
-			return
-		}
-
-		// 这里添加自动迁移
-		if err := DB.AutoMigrate(&model.Article{}, &model.Category{}, &model.Tag{}, &model.Comment{}); err != nil {
 			initError = err
 			return
 		}

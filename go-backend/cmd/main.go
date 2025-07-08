@@ -6,6 +6,7 @@ import (
 	"github.com/magicmopper/mindmosaic/internal/api"
 	"github.com/magicmopper/mindmosaic/internal/config"
 	"github.com/magicmopper/mindmosaic/internal/db"
+	"github.com/magicmopper/mindmosaic/internal/model"
 	"github.com/magicmopper/mindmosaic/internal/search"
 	"github.com/magicmopper/mindmosaic/internal/service"
 	"github.com/magicmopper/mindmosaic/pkg/logger"
@@ -37,6 +38,10 @@ func main() {
 		logger.Fatalf("init db failed: %v", zap.Error(err))
 	}
 	logger.Info("connect db successed")
+	// 这里添加自动迁移
+	if err := db.DB.AutoMigrate(&model.Article{}, &model.Category{}, &model.Tag{}, &model.Comment{}); err != nil {
+		logger.Fatalf("migrate db failed: %v", zap.Error(err))
+	}
 
 	// 启动meilisearch
 	err = search.InitSearch()
@@ -63,10 +68,9 @@ func main() {
 	articleController := api.NewArticleController(articleService)
 	authService := &service.AuthService{}
 	authController := api.NewAuthController(authService)
-	
+
 	articleController.RegisterRouters(r)
 	authController.RegisterRoutes(r)
-
 
 	if err := r.Run(":8080"); err != nil {
 		logger.Fatal("start MindMosaic failed", zap.Error(err))
