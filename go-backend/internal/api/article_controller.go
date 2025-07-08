@@ -34,6 +34,7 @@ func (c *ArticleController) RegisterRouters(router *gin.Engine) {
 	{
 		admin.POST("", c.CreateArticle)
 		admin.GET("", c.ListArticles)
+		admin.PUT("/:id", c.UpdateArticle)
 	}
 }
 
@@ -59,6 +60,29 @@ func (c *ArticleController) CreateArticle(ctx *gin.Context) {
 	adminArticleResp := dto.ToAdminArticleBrief(article)
 	response.Created(ctx, adminArticleResp)
 
+}
+
+func (c *ArticleController) UpdateArticle(ctx *gin.Context) {
+	id := ctx.Param("id")
+	if id == "" {
+		response.BadRequest(ctx, "can not find article id")
+		return
+	}
+
+	var input dto.ArticleInput
+	if err := ctx.ShouldBindBodyWithJSON(&input); err != nil {
+		logger.Warn("update article failed: Invalid request data", zap.Error(err))
+		response.BadRequest(ctx, "Invalid request data")
+	}
+
+	article, err := c.articleService.UpdateArticle(ctx.Request.Context(), id, input, ctx.GetString("AdminID"))
+	if err != nil {
+		logger.Error("update article failed", zap.Error(err))
+		response.Error(ctx, response.StatusInternalServerError, response.CodeArticleUpdateFailed, "update article failed")
+		return
+	}
+
+	response.Success(ctx, article)
 }
 
 func (c *ArticleController) GetArticle(ctx *gin.Context) {

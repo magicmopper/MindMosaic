@@ -118,6 +118,103 @@ func (s *ArticleService) CreateArticle(ctx context.Context, input dto.ArticleInp
 	return article, nil
 }
 
+func (s *ArticleService) UpdateArticle(ctx context.Context, id string, input dto.ArticleInput, adminID string) (*model.Article, error) {
+	// 先获取文章
+	article, err := s.GetArticleByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	// 更新文章字段
+	article.Title = input.Title
+	article.Content = input.Content
+	article.Summary = input.Summary
+	article.CoverImageURL = input.CoverImageURL
+	article.UpdatedAt = time.Now()
+
+	// 处理发布状态变更
+	if article.Status != input.Status {
+		if article.Status != enum.Published && input.Status == enum.Published {
+			// 文章从未发布变为已发布
+			now := time.Now()
+			article.PublishedAt = &now
+		}
+		article.Status = input.Status
+	}
+
+	// 在事务中处理文章更新和关联
+	err = db.DB.Transaction(func(tx *gorm.DB) error {
+		// 更新文章
+		if err := tx.Save(article).Error; err != nil {
+			logger.Error("更新文章失败", zap.String("文章ID", id), zap.Error(err))
+			return err
+		}
+
+		// 处理分类关联
+		if input.CategoryIDs != nil {
+			var categories []model.Category
+			if len(input.CategoryIDs) > 0 {
+				if err := tx.Where("id IN ?", input.CategoryIDs).Find(&categories).Error; err != nil {
+					logger.Error("查询分类失败", zap.Error(err))
+					return err
+				}
+
+				if len(categories) != len(input.CategoryIDs) {
+					return errors.New("部分分类不存在")
+				}
+			}
+
+			if err := tx.Model(article).Association("Categories").Replace(categories); err != nil {
+				logger.Error("更新文章分类关联失败", zap.String("文章ID", id), zap.Error(err))
+				return err
+			}
+		}
+
+		// 处理标签关联
+		if input.TagNames != nil {
+			var tags []model.Tag
+			for _, name := range input.TagNames {
+				var tag model.Tag
+				// 查找标签，如果不存在则创建
+				result := tx.Where("name = ?", name).First(&tag)
+				if result.Error != nil {
+					if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+						// 创建新标签
+						tag = model.Tag{
+							Name:      name,
+							CreatedAt: time.Now(),
+						}
+						if err := tx.Create(&tag).Error; err != nil {
+							logger.Error("创建标签失败", zap.String("标签", name), zap.Error(err))
+							return err
+						}
+					} else {
+						logger.Error("查询标签失败", zap.String("标签", name), zap.Error(result.Error))
+						return result.Error
+					}
+				}
+				tags = append(tags, tag)
+			}
+
+			if err := tx.Model(article).Association("Tags").Replace(tags); err != nil {
+				logger.Error("更新文章标签关联失败", zap.String("文章ID", id), zap.Error(err))
+				return err
+			}
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	// 重新加载关联的分类和标签
+	db.DB.Preload("Categories").Preload("Tags").First(article, article.ID)
+
+	return article, nil
+}
+
 func (s *ArticleService) GetArticleByID(ctx context.Context, id string) (*model.Article, error) {
 	var article model.Article
 	result := db.DB.Preload("Categories").Preload("Tags").First(&article, "id = ?", id)

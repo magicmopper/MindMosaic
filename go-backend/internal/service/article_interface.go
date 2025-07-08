@@ -15,8 +15,8 @@ type ArticleServiceInterface interface {
 	// GetArticleByID 根据ID获取文章
 	GetArticleByID(ctx context.Context, id string) (*model.Article, error)
 
-	// // UpdateArticle 更新文章
-	// UpdateArticle(ctx context.Context, id string, input dto.ArticleInput, adminID string) (*model.Article, error)
+	// UpdateArticle 更新文章
+	UpdateArticle(ctx context.Context, id string, input dto.ArticleInput, adminID string) (*model.Article, error)
 
 	// DeleteArticle 删除文章
 	// DeleteArticle(ctx context.Context, id string, adminID string) error
