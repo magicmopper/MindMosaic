@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/magicmopper/mindmosaic/internal/dto"
 	"github.com/magicmopper/mindmosaic/internal/middleware"
+	"github.com/magicmopper/mindmosaic/internal/search"
 	"github.com/magicmopper/mindmosaic/internal/service"
 	"github.com/magicmopper/mindmosaic/pkg/logger"
 	"github.com/magicmopper/mindmosaic/pkg/response"
@@ -27,6 +28,8 @@ func (c *ArticleController) RegisterRouters(router *gin.Engine) {
 	{
 		public.GET("", c.ListArticles)
 		public.GET("/:id", c.GetArticle)
+		// 搜索文章
+		public.GET("/search", c.SearchArticles)
 	}
 
 	admin := router.Group("api/admin/articles")
@@ -149,4 +152,28 @@ func (c *ArticleController) ListArticles(ctx *gin.Context) {
 		result := dto.ToArticleListResponse(articles, total, page, pageSize)
 		response.Success(ctx, result)
 	}
+}
+
+// SearchArticles 搜索文章API
+func (c *ArticleController) SearchArticles(ctx *gin.Context) {
+	query := ctx.Query("q")
+	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
+	size, _ := strconv.Atoi(ctx.DefaultQuery("size", "10"))
+
+	// 计算偏移量
+	from := (page - 1) * size
+
+	// 调用搜索服务
+	articles, total, err := search.SearchArticles(ctx, query, from, size)
+	if err != nil {
+		response.InternalError(ctx, "搜索文章失败")
+		return
+	}
+
+	response.Success(ctx, gin.H{
+		"articles": articles,
+		"total":    total,
+		"page":     page,
+		"size":     size,
+	})
 }
