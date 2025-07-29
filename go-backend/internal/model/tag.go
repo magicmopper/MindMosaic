@@ -12,7 +12,6 @@ type Tag struct {
 	Articles []Article `json:"articles,omitempty" gorm:"many2many:article_tag;"`
 }
 
-
 // TableName 指定表名
 func (Tag) TableName() string {
 	return "tag"

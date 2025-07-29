@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 
 	"github.com/joho/godotenv"
 )
@@ -14,6 +15,12 @@ type Config struct {
 	DBPort     string
 	DBHost     string
 	DBName     string
+
+	// redis config
+	RedisHost     string
+	RedisPort     string
+	RedisPassword string
+	RedisDB       int
 
 	// meilisearch config
 	SearchEnabled string
@@ -47,6 +54,11 @@ func GetConfig() (*Config, error) {
 		DBPort:     getEnv("DB_PORT"),
 		DBName:     getEnv("DB_NAME"),
 
+		RedisHost:     getEnv("REDIS_HOST", "localhost"),
+		RedisPort:     getEnv("REDIS_PORT", "6379"),
+		RedisPassword: getEnv("REDIS_PASSWORD"),
+		RedisDB:       getEnvAsInt("REDIS_DB", 0),
+
 		SearchEnabled: getEnv("SEARCH_ENABLED", "false"),
 		SearchHost:    getEnv("SEARCH_HOST"),
 		SearchPort:    getEnv("SEARCH_PORT"),
@@ -72,10 +84,27 @@ func (c *Config) GetDSN() string {
 	return dsn
 }
 
+// GetRedisAddr returns the Redis connection address
+func (c *Config) GetRedisAddr() string {
+	return fmt.Sprintf("%s:%s", c.RedisHost, c.RedisPort)
+}
+
 func getEnv(key string, fallback ...string) string {
 	value := os.Getenv(key)
 	if value == "" && len(fallback) > 0 && fallback[0] != "" {
 		return fallback[0]
 	}
 	return value
+}
+
+func getEnvAsInt(key string, fallback int) int {
+	value := os.Getenv(key)
+	if value == "" {
+		return fallback
+	}
+	intValue, err := strconv.Atoi(value)
+	if err != nil {
+		return fallback
+	}
+	return intValue
 }

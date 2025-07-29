@@ -33,10 +33,11 @@ func GetBlacklist() *TokenBlacklist {
 // AddToBlacklist 将令牌加入黑名单
 // tokenStr: 令牌字符串
 // expiry: 令牌过期时间，过期后会从黑名单中移除
-func (bl *TokenBlacklist) AddToBlacklist(tokenStr string, expiry time.Time) {
+func (bl *TokenBlacklist) AddToBlacklist(tokenStr string, expiry time.Time) error {
 	bl.mutex.Lock()
 	defer bl.mutex.Unlock()
 	bl.tokens[tokenStr] = expiry
+	return nil
 }
 
 // IsBlacklisted 检查令牌是否在黑名单中

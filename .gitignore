@@ -17,3 +17,5 @@ vendor/
 # 暂不提交
 # .github
 # manifests/
+
+**/bin

@@ -1,4 +1,3 @@
 package middleware
 
-
-func InitLogger(){}
+func InitLogger() {}

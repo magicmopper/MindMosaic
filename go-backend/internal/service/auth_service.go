@@ -61,7 +61,10 @@ func (s *AuthService) Logout(tokenStr string) error {
 	expiryTime := claims.ExpiresAt.Time
 
 	// 将令牌加入黑名单
-	jwt.GetBlacklist().AddToBlacklist(tokenStr, expiryTime)
+	if err := jwt.GetGlobalBlacklist().AddToBlacklist(tokenStr, expiryTime); err != nil {
+		logger.Error("将令牌加入黑名单失败", zap.Error(err))
+		return errors.New("登出失败，请稍后重试")
+	}
 
 	logger.Info("用户登出成功", zap.String("username", claims.UserName))
 	return nil
@@ -90,7 +93,10 @@ func (s *AuthService) RefreshToken(oldTokenStr string) (*dto.AuthResponse, error
 	}
 
 	// 将旧令牌加入黑名单
-	jwt.GetBlacklist().AddToBlacklist(oldTokenStr, claims.ExpiresAt.Time)
+	if err := jwt.GetGlobalBlacklist().AddToBlacklist(oldTokenStr, claims.ExpiresAt.Time); err != nil {
+		logger.Error("将旧令牌加入黑名单失败", zap.Error(err))
+		return nil, errors.New("刷新令牌失败，请稍后重试")
+	}
 
 	// 生成新令牌
 	newToken, err := jwt.GenerateToken(claims.UserName, cfg.JWTSecret)

@@ -14,6 +14,28 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
+// Blacklist 黑名单接口
+type Blacklist interface {
+	AddToBlacklist(tokenStr string, expiry time.Time) error
+	IsBlacklisted(tokenStr string) bool
+}
+
+var globalBlacklist Blacklist
+
+// SetGlobalBlacklist 设置全局黑名单实例
+func SetGlobalBlacklist(bl Blacklist) {
+	globalBlacklist = bl
+}
+
+// GetGlobalBlacklist 获取全局黑名单实例
+func GetGlobalBlacklist() Blacklist {
+	if globalBlacklist == nil {
+		// 如果没有设置Redis黑名单，回退到内存黑名单
+		return GetBlacklist()
+	}
+	return globalBlacklist
+}
+
 func GenerateToken(username, jwtSecret string) (string, error) {
 	claims := Claims{
 		UserName: username,
@@ -29,7 +51,7 @@ func GenerateToken(username, jwtSecret string) (string, error) {
 
 func ValidateToken(tokenString, jwtSecret string) (*Claims, error) {
 	// 首先检查令牌是否在黑名单中
-	if GetBlacklist().IsBlacklisted(tokenString) {
+	if GetGlobalBlacklist().IsBlacklisted(tokenString) {
 		return nil, errors.New("token has been revoked")
 	}
 

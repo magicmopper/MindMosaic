@@ -2,10 +2,13 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/magicmopper/mindmosaic/internal/cache"
 	"github.com/magicmopper/mindmosaic/internal/db"
 	"github.com/magicmopper/mindmosaic/internal/dto"
 	"github.com/magicmopper/mindmosaic/internal/enum"
@@ -17,7 +20,22 @@ import (
 )
 
 type ArticleService struct {
+	cache cache.Cache
 }
+
+// NewArticleService 创建文章服务实例
+func NewArticleService(cache cache.Cache) *ArticleService {
+	return &ArticleService{
+		cache: cache,
+	}
+}
+
+const (
+	articleCacheKeyPrefix = "article:"
+	articleListCacheKey   = "articles:list:"
+	articleCacheTTL       = 30 * time.Minute
+	listCacheTTL          = 10 * time.Minute
+)
 
 func (s *ArticleService) CreateArticle(ctx context.Context, input dto.ArticleInput) (*model.Article, error) {
 	now := time.Now()
@@ -114,6 +132,9 @@ func (s *ArticleService) CreateArticle(ctx context.Context, input dto.ArticleInp
 	}
 
 	db.DB.Preload("Categories").Preload("Tags").First(article, article.ID)
+
+	// 清理相关缓存
+	s.clearArticleCache(ctx, article.ID)
 
 	return article, nil
 }
@@ -212,10 +233,27 @@ func (s *ArticleService) UpdateArticle(ctx context.Context, id string, input dto
 	// 重新加载关联的分类和标签
 	db.DB.Preload("Categories").Preload("Tags").First(article, article.ID)
 
+	// 清理相关缓存
+	s.clearArticleCache(ctx, article.ID)
+
 	return article, nil
 }
 
 func (s *ArticleService) GetArticleByID(ctx context.Context, id string) (*model.Article, error) {
+	// 先从缓存中查找
+	cacheKey := articleCacheKeyPrefix + id
+	if s.cache != nil {
+		cachedData, err := s.cache.Get(ctx, cacheKey)
+		if err == nil && cachedData != "" {
+			var article model.Article
+			if err := json.Unmarshal([]byte(cachedData), &article); err == nil {
+				logger.Debug("从缓存获取文章", zap.String("文章ID", id))
+				return &article, nil
+			}
+		}
+	}
+
+	// 从数据库查询
 	var article model.Article
 	result := db.DB.Preload("Categories").Preload("Tags").First(&article, "id = ?", id)
 	if result.Error != nil {
@@ -225,10 +263,36 @@ func (s *ArticleService) GetArticleByID(ctx context.Context, id string) (*model.
 		logger.Error("获取文章失败", zap.String("文章ID", id), zap.Error(result.Error))
 		return nil, result.Error
 	}
+
+	// 将结果存入缓存
+	if s.cache != nil {
+		if articleData, err := json.Marshal(article); err == nil {
+			s.cache.Set(ctx, cacheKey, articleData, articleCacheTTL)
+		}
+	}
+
 	return &article, nil
 }
 
 func (s *ArticleService) ListArticles(ctx context.Context, page, pageSize int, onlyPublished bool, categoryID, tagID string) ([]model.Article, int64, error) {
+	// 生成缓存键
+	cacheKey := fmt.Sprintf("%s%d_%d_%t_%s_%s", articleListCacheKey, page, pageSize, onlyPublished, categoryID, tagID)
+
+	// 先从缓存中查找
+	if s.cache != nil {
+		cachedData, err := s.cache.Get(ctx, cacheKey)
+		if err == nil && cachedData != "" {
+			var result struct {
+				Articles []model.Article `json:"articles"`
+				Total    int64           `json:"total"`
+			}
+			if err := json.Unmarshal([]byte(cachedData), &result); err == nil {
+				logger.Debug("从缓存获取文章列表", zap.String("cacheKey", cacheKey))
+				return result.Articles, result.Total, nil
+			}
+		}
+	}
+
 	var articles []model.Article
 	var total int64
 
@@ -257,10 +321,39 @@ func (s *ArticleService) ListArticles(ctx context.Context, page, pageSize int, o
 		return nil, 0, err
 	}
 
-	return articles, total, nil
+	// 将结果存入缓存
+	if s.cache != nil {
+		result := struct {
+			Articles []model.Article `json:"articles"`
+			Total    int64           `json:"total"`
+		}{
+			Articles: articles,
+			Total:    total,
+		}
+		if resultData, err := json.Marshal(result); err == nil {
+			s.cache.Set(ctx, cacheKey, resultData, listCacheTTL)
+		}
+	}
 
+	return articles, total, nil
 }
 
 func (s *ArticleService) DeleteArticle(ctx context.Context, id string, adminID string) error {
 	return nil
+}
+
+// clearArticleCache 清理文章相关缓存
+func (s *ArticleService) clearArticleCache(ctx context.Context, articleID string) {
+	if s.cache == nil {
+		return
+	}
+
+	// 清理单个文章缓存
+	articleKey := articleCacheKeyPrefix + articleID
+	s.cache.Del(ctx, articleKey)
+
+	// 清理文章列表缓存（这里简单处理，实际可能需要更精确的清理策略）
+	// 由于列表缓存键包含多个参数，这里使用通配符清理不太现实
+	// 在实际应用中可能需要更复杂的缓存失效策略
+	logger.Debug("清理文章缓存", zap.String("文章ID", articleID))
 }

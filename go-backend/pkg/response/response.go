@@ -64,11 +64,11 @@ type Response[T any] struct {
 // ======================================================
 
 // Success 返回成功响应
-func Success[T any] (c *gin.Context, data T) {
+func Success[T any](c *gin.Context, data T) {
 	c.JSON(StatusOK, Response[T]{
-		Code: CodeSuccess,
+		Code:    CodeSuccess,
 		Message: "success",
-		Data: data,
+		Data:    data,
 	})
 }
 

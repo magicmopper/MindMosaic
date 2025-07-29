@@ -1,6 +1,5 @@
 package enum
 
-
 type ArticleStatus int
 
 const (
